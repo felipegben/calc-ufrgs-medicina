@@ -72,57 +72,89 @@ for i, disciplina in enumerate(ordem_exibicao):
             step=1
         )
 
+# --- REDAÇÃO (ESTIMATIVA) ---
+# Na UFRGS, Português objetiva (0–15) + Redação (0–15) formam uma única prova (0–30),
+# padronizada com média e desvio próprios, que não aparecem nos histogramas públicos.
+# Parâmetros de 2026 obtidos a partir do listão da Cartilha Med UFRGS 2026 (p. 81),
+# que reproduzem exatamente as notas finais publicadas: média 19,126 e desvio 3,755.
+# Para 2027, a média é ajustada pela variação da média da objetiva de Português
+# (8,7758 − 8,9877); o desvio de 2026 é mantido.
+MEDIA_LP_RED = 19.126 + (dados_fixos["Língua Portuguesa"]["media"] - 8.9877)
+DESVIO_LP_RED = 3.755
+
+
+def escore_padronizado(valor, media, desvio):
+    """EP = 500 + 100 * (escore bruto - média) / desvio, com proteção para EP <= 0."""
+    ep = 500 if desvio == 0 else 500 + 100 * ((valor - media) / desvio)
+    return max(ep, 0.1)
+
+
+def media_harmonica(eps):
+    """eps: lista de (EP, peso). MH = soma dos pesos / soma(peso / EP)."""
+    return sum(p for _, p in eps) / sum(p / ep for ep, p in eps)
+
+
+def fmt(x):
+    return f"{x:.2f}".replace(".", ",")
+
+
 # --- CÁLCULO ---
+# O resultado fica salvo na sessão: o Streamlit recarrega a página a cada interação
+# (ex.: ligar o modo redação), e sem isso o resultado sumiria.
 if st.button("Calcular Média Final", type="primary"):
-    soma_pesos = 0
-    soma_peso_sobre_ep = 0
+    st.session_state["calculado"] = True
+
+if st.session_state.get("calculado"):
+    eps = {}
     detalhes_calculo = []
-    
+
     for disciplina in ordem_exibicao:
-        n_acertos = acertos[disciplina]
         dados = dados_prova[disciplina]
-        
-        # 1. Cálculo do Escore Padronizado (EP)
-        # Fórmula: 500 + 100 * ((Acertos - Média) / Desvio)
-        # Se desvio for zero (improvável no vestibular), evita divisão por zero
-        if dados['desvio'] == 0:
-            ep = 500
-        else:
-            ep = 500 + 100 * ((n_acertos - dados['media']) / dados['desvio'])
-        
-        # O Escore Padronizado nunca é negativo nas regras da UFRGS, mas matematicamente pode ocorrer
-        # se o aluno for muito mal. O cálculo segue a fórmula matemática pura.
-        
-        # 2. Termo da Média Harmônica: Peso / EP
-        # Evitar divisão por zero se EP for muito baixo (teoricamente possível)
-        if ep <= 0:
-            ep = 0.1 # Proteção matemática simples
-            
-        termo = dados['peso'] / ep
-        
-        soma_pesos += dados['peso']
-        soma_peso_sobre_ep += termo
-        
+        ep = escore_padronizado(acertos[disciplina], dados["media"], dados["desvio"])
+        eps[disciplina] = (ep, dados["peso"])
         detalhes_calculo.append({
-            "Disciplina": disciplina, 
-            "Acertos": n_acertos, 
+            "Disciplina": disciplina,
+            "Acertos": acertos[disciplina],
             "Escore (EP)": round(ep, 2),
-            "Peso": dados['peso'],
-            "Dados": dados['fonte'],
+            "Peso": dados["peso"],
+            "Dados": dados["fonte"],
         })
-        
-    # Cálculo final da Média Harmônica
-    # MH = Soma dos Pesos / Soma (Peso/EP)
-    media_harmonica = soma_pesos / soma_peso_sobre_ep
-    
+
+    # Média sem redação (equivale à pré-classificação da UFRGS)
+    media_sem_red = media_harmonica(list(eps.values()))
+
     # --- EXIBIÇÃO DOS RESULTADOS ---
     st.divider()
-    st.markdown(f"### 🎯 Média Harmônica Final: `{media_harmonica:.2f}`")
-    
+    col_res1, col_res2 = st.columns(2)
+    col_res1.metric("🎯 Média sem redação (pré-classificação)", fmt(media_sem_red))
+
+    with col_res2:
+        com_redacao = st.toggle("Quero testar com a redação")
+        if com_redacao:
+            nota_red = st.slider("Chute da nota da redação (0 a 15)", 0.0, 15.0, 12.0, 0.5, format="%.1f")
+
+            ep_lp_red = escore_padronizado(
+                acertos["Língua Portuguesa"] + nota_red, MEDIA_LP_RED, DESVIO_LP_RED
+            )
+            eps_red = dict(eps)
+            eps_red["Língua Portuguesa"] = (ep_lp_red, dados_prova["Língua Portuguesa"]["peso"])
+            media_com_red = media_harmonica(list(eps_red.values()))
+
+            st.metric(
+                "✍️ Média com redação (estimativa)",
+                fmt(media_com_red),
+                delta=fmt(media_com_red - media_sem_red),
+            )
+
+    if com_redacao:
+        st.caption(
+            "⚠️ Estimativa supondo que a distribuição das notas de redação em 2027 fique semelhante à de 2026."
+        )
+
     with st.expander("Ver tabela detalhada de escores"):
         df = pd.DataFrame(detalhes_calculo)
         st.dataframe(
-            df.style.format({"Escore (EP)": "{:.2f}"}), 
+            df.style.format({"Escore (EP)": "{:.2f}"}),
             width="stretch"
         )
 
