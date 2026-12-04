@@ -14,8 +14,8 @@ st.title("Calculadora Média Harmônica UFRGS 2027")
 st.warning("⚠️ **Atenção:** O cálculo abaixo utiliza os **pesos específicos para o curso de MEDICINA**.")
 
 st.info(
-    "ℹ️ **Nota de Atualização (30/11/2026):** médias e desvios de **todas as provas** conforme os "
-    "**histogramas preliminares do CV2027** divulgados pela UFRGS (1º dia em 29/11 e 2º dia em 30/11)."
+    "ℹ️ **Nota de Atualização (04/12/2026):** médias e desvios de **todas as provas** conforme os "
+    "**histogramas definitivos do CV2027** divulgados pela UFRGS."
 )
 
 st.divider()
@@ -23,18 +23,18 @@ st.divider()
 # --- DADOS ESTATÍSTICOS OFICIAIS ---
 # Estrutura: {Disciplina: {media, desvio, peso, fonte}}
 # Ordem igual à do histograma da UFRGS (1º dia, depois 2º dia).
-# Fonte: histogramas preliminares CV2027 — https://vestibular.ufrgs.br/cv2027/histogramas/
+# Fonte: histogramas definitivos CV2027 (04/12/2026) — https://vestibular.ufrgs.br/cv2027/histogramas/
 dados_fixos = {
     # 1º dia (29/11/2026)
-    "Matemática":       {"media": 5.4928, "desvio": 3.0805, "peso": 1, "fonte": "CV2027 (prelim.)"},
-    "Física":           {"media": 5.2341, "desvio": 2.6613, "peso": 1, "fonte": "CV2027 (prelim.)"},
-    "Química":          {"media": 4.5505, "desvio": 2.3946, "peso": 2, "fonte": "CV2027 (prelim.)"},
-    "Biologia":         {"media": 6.8106, "desvio": 2.5201, "peso": 3, "fonte": "CV2027 (prelim.)"},
-    "História":         {"media": 6.6305, "desvio": 2.4763, "peso": 1, "fonte": "CV2027 (prelim.)"},
+    "Matemática":       {"media": 6.2016, "desvio": 2.9100, "peso": 1, "fonte": "CV2027"},
+    "Física":           {"media": 5.2341, "desvio": 2.6613, "peso": 1, "fonte": "CV2027"},
+    "Química":          {"media": 4.5505, "desvio": 2.3946, "peso": 2, "fonte": "CV2027"},
+    "Biologia":         {"media": 6.8106, "desvio": 2.5201, "peso": 3, "fonte": "CV2027"},
+    "História":         {"media": 6.6305, "desvio": 2.4763, "peso": 1, "fonte": "CV2027"},
     # 2º dia (30/11/2026)
-    "Língua Portuguesa":{"media": 8.7758, "desvio": 2.5963, "peso": 3, "fonte": "CV2027 (prelim.)"},
-    "Literatura":       {"media": 7.9225, "desvio": 2.6548, "peso": 1, "fonte": "CV2027 (prelim.)"},
-    "Geografia":        {"media": 8.1604, "desvio": 2.9202, "peso": 1, "fonte": "CV2027 (prelim.)"},
+    "Língua Portuguesa":{"media": 8.7758, "desvio": 2.5963, "peso": 3, "fonte": "CV2027"},
+    "Literatura":       {"media": 8.2472, "desvio": 2.5460, "peso": 1, "fonte": "CV2027"},
+    "Geografia":        {"media": 8.1604, "desvio": 2.9202, "peso": 1, "fonte": "CV2027"},
 }
 
 # --- INTERFACE DE ENTRADA ---
@@ -46,9 +46,9 @@ opcao_lingua = st.radio("Qual sua Língua Estrangeira?", ("Inglês", "Espanhol")
 # Língua estrangeira (2º dia, 30/11/2026)
 dados_prova = dados_fixos.copy()
 if opcao_lingua == "Inglês":
-    dados_prova["Inglês"] = {"media": 6.9319, "desvio": 3.2371, "peso": 2, "fonte": "CV2027 (prelim.)"}
+    dados_prova["Inglês"] = {"media": 6.9319, "desvio": 3.2371, "peso": 2, "fonte": "CV2027"}
 else:
-    dados_prova["Espanhol"] = {"media": 6.9480, "desvio": 2.4946, "peso": 2, "fonte": "CV2027 (prelim.)"}
+    dados_prova["Espanhol"] = {"media": 7.4811, "desvio": 2.4096, "peso": 2, "fonte": "CV2027"}
 
 # Ordem de exibição conforme o histograma: 1º dia, depois 2º dia
 ordem_exibicao = [
